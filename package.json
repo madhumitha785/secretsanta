@@ -1,0 +1,8 @@
+{
+  "name": "secret-santa",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Secret Santa draw for friends far apart: pick your name, enter your email once, see who you gift.",
+  "engines": { "node": ">=18" }
+}
