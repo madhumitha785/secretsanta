@@ -5,12 +5,22 @@ export const NAMES = ['rima', 'sujana', 'tanu', 'sourav', 'sanjana', 'madhumitha
 // Pairs that must never happen: [giver, receiver]
 const FORBIDDEN = [['avisheik', 'madhumitha']];
 
-const URL_ = process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL;
-const TOKEN = process.env.KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN;
+// Vercel may add the Upstash settings with a prefix (e.g. STORAGE_KV_REST_API_URL),
+// so look for any variable with the right ending.
+const envEnding = (...ends) => {
+  const k = Object.keys(process.env).find(k => ends.some(e => k.endsWith(e)) && !k.includes('READ_ONLY'));
+  return k ? process.env[k] : undefined;
+};
+const URL_ = envEnding('KV_REST_API_URL', 'REDIS_REST_URL');
+const TOKEN = envEnding('KV_REST_API_TOKEN', 'REDIS_REST_TOKEN');
 
 // Minimal Upstash Redis REST client: redis('SET', 'key', 'value', 'NX')
 export async function redis(...cmd) {
-  if (!URL_ || !TOKEN) throw new Error('Database is not connected. Add Upstash Redis in Vercel > Storage.');
+  if (!URL_ || !TOKEN) {
+    const seen = Object.keys(process.env).filter(k => /KV|REDIS|UPSTASH/.test(k));
+    throw new Error('Database is not connected. In Vercel, open Storage, connect Upstash for Redis to this project, then Redeploy.'
+      + (seen.length ? ' Found settings: ' + seen.join(', ') : ' No database settings found.'));
+  }
   const r = await fetch(URL_, {
     method: 'POST',
     headers: { Authorization: `Bearer ${TOKEN}`, 'Content-Type': 'application/json' },
